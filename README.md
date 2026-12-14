@@ -19,7 +19,7 @@ npm.cmd run dev -- --host localhost --strictPort
 
 El cliente compra y consulta pedidos propios. El vendedor consulta productos y pedidos. El administrador gestiona el catálogo, inventario, usuarios y mensajes. El servidor comprueba los permisos. El carrito se conserva en localStorage y la sesión usa una cookie HttpOnly.
 
-El arreglo de regiones y comunas proviene del Anexo 2 de DSY1104, Duoc UC. Se sigue el tutorial de EA3 sobre Axios. Desarrollo individual con asistencia de IA para revisión, implementación y pruebas.
+El arreglo de regiones y comunas proviene del Anexo 2 de DSY1104, Duoc UC. Se sigue el tutorial de EA3 sobre Axios.
 
 ## Alcance de las pruebas
 

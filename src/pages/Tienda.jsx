@@ -432,7 +432,7 @@ export function Nosotros() {
         Elige un producto, añádelo al carrito e inicia sesión. Revisa la dirección y el tipo de entrega
         antes de confirmar. Encontrarás la boleta en Mi cuenta.
       </p>
-      <p>Desarrollo individual de gvbreu25 para DSY1104, Duoc UC, con asistencia de IA.</p>
+      <p>Proyecto de gvbreu25 · Desarrollo Fullstack II · Duoc UC.</p>
     </section>
   );
 }
