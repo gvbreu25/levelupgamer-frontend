@@ -1,0 +1,17 @@
+body { background: #f4f5f8; color: #172033; font-family: Arial, sans-serif; }
+#root { min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; }
+.encabezado, .pie { background: #12192b; color: white; }
+.encabezado a, .pie a { color: #fff; text-decoration: none; }
+.encabezado a:hover { color: #b9d8ff; }
+.marca { font-weight: 800; letter-spacing: 1px; }
+.hero { background: #24344c; color: white; padding: 3rem 2rem; border-radius: .75rem; margin-bottom: 2rem; }
+.panel { background: white; border: 1px solid #dbe0e7; padding: 1.5rem; border-radius: .5rem; max-width: 850px; }
+.card-img-top { height: 200px; object-fit: contain; background: #e8edf4; }
+.detalle-imagen { width: 100%; max-width: 280px; }
+.precio { font-weight: 700; font-size: 1.2rem; color: #172c50; }
+.gestion-menu { display: flex; flex-wrap: wrap; gap: .75rem; background: #fff; padding: 1rem; border-radius: .5rem; }
+.gestion-menu a { font-weight: 600; }
+.cantidad { max-width: 95px; }
+.pie { padding: 1.5rem 0; margin-top: 2rem; }
+@media (max-width: 576px) { .hero { padding: 2rem 1rem; } .panel { padding: 1rem; } .card-img-top { height: 160px; } }

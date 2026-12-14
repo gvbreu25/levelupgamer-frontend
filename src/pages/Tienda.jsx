@@ -1,0 +1,48 @@
+import React, { useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useCart } from '../context/CartContext.jsx';
+import { Campo, Zonas, Aviso, Boton, useDatos } from '../components/Comunes.jsx';
+import { UsuarioForm } from '../components/UsuarioForm.jsx';
+import { api } from '../services/api.js';
+import { dinero, correoValido, claveValida } from '../services/validacion.js';
+export function Tarjeta({ p }) { const { add } = useCart(); const [msg, setMsg] = useState(''); return <article className="card h-100"><Link to={'/productos/' + p.id}><img className="card-img-top" src={p.image || '/images/juego.svg'} alt={p.name}/></Link><div className="card-body"><small>{p.category}</small><h3 className="h5"><Link to={'/productos/' + p.id}>{p.name}</Link></h3>{p.offer && <span className="badge bg-success">Oferta</span>}<p className="precio">{dinero(p.price)}</p><p>Stock: {p.stock}</p><Boton disabled={!p.stock} label="Añadir al carrito" onClick={() => setMsg(add(p) ? 'Agregado al carrito' : 'Stock insuficiente')}/><p aria-live="polite">{msg}</p></div></article>; }
+export function Catalogo({ home = false, ofertas = false }) { const { data, error, loading } = useDatos('/productos'); const cats = useDatos('/categorias'); const [params] = useSearchParams(); const [busqueda, setBusqueda] = useState(''); let lista = data.filter(p => (!ofertas || p.offer) && (!params.get('categoria') || String(p.categoryId) === params.get('categoria')) && p.name.toLowerCase().includes(busqueda.toLowerCase())); return <>{home && <section className="hero"><h1>Level Up Gamer</h1><p>Tu próximo nivel comienza aquí. Videojuegos, consolas y accesorios.</p><Link to="/productos" className="btn btn-primary">Ver catálogo</Link></section>}<section><h2>{ofertas ? 'Ofertas' : 'Productos'}</h2><nav className="mb-3"><Link to="/productos" className="btn btn-outline-primary me-2">Todos</Link>{cats.data.map(c => <Link key={c.id} to={'/productos?categoria=' + c.id} className="btn btn-outline-primary me-2 mb-1">{c.name}</Link>)}</nav><Campo label="Buscar producto" name="buscar" value={busqueda} onChange={e => setBusqueda(e.target.value)}/><Aviso message={error}/>{loading ? <p>Cargando...</p> : <div className="row g-3">{lista.map(p => <div className="col-12 col-sm-6 col-lg-4" key={p.id}><Tarjeta p={p}/></div>)}{!lista.length && <p>No hay productos disponibles.</p>}</div>}</section></>; }
+export function Categorias() { const { data, error } = useDatos('/categorias'); return <section><h1>Categorías</h1><Aviso message={error}/><div className="row g-3">{data.map(c => <article className="col-md-4" key={c.id}><div className="panel"><h2 className="h5">{c.name}</h2><Link to={'/productos?categoria=' + c.id}>Ver productos</Link></div></article>)}</div></section>; }
+export function Detalle() { const { id } = useParams(); const { data, error, loading } = useDatos('/productos/' + encodeURIComponent(id)); return <section><Link to="/productos">Volver al catálogo</Link><Aviso message={error}/>{loading ? <p>Cargando...</p> : data?.id && <><Tarjeta p={data}/><p className="mt-3">{data.description}</p></>}</section>; }
+export function Login() { const { login } = useAuth(); const navigate = useNavigate(); const [form, setForm] = useState({ email: '', password: '' }), [error, setError] = useState(''); async function submit(e) { e.preventDefault(); try {
+    if (!correoValido(form.email) || !claveValida(form.password))
+        throw new Error('Revise correo y contraseña.');
+    const u = await login(form);
+    navigate(u.role === 'CLIENTE' ? '/' : '/gestion');
+}
+catch (e) {
+    setError(e.message);
+} } return <section><h1>Iniciar sesión</h1><form className="panel" onSubmit={submit}><Aviso message={error}/><Campo label="Correo" name="email" type="email" autoComplete="email" maxLength={100} required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })}/><Campo label="Contraseña" type="password" name="password" autoComplete="current-password" required maxLength={10} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })}/><button className="btn btn-primary">Ingresar</button><Link className="ms-3" to="/registro">Crear cuenta</Link></form></section>; }
+export function Registro() { const { register } = useAuth(); const navigate = useNavigate(); return <section><h1>Crear cuenta</h1><UsuarioForm onSave={async (data) => { await register(data); navigate('/'); }}/></section>; }
+export function Carrito() { const { items, change, remove, total } = useCart(); return <section><h1>Carrito</h1>{!items.length ? <p>El carrito está vacío.</p> : <><div className="table-responsive"><table className="table"><thead><tr><th>Producto</th><th>Precio</th><th>Cantidad</th><th>Subtotal</th><th>Acción</th></tr></thead><tbody>{items.map(i => <tr key={i.id}><td>{i.name}</td><td>{dinero(i.price)}</td><td><input className="form-control cantidad" aria-label={'Cantidad ' + i.name} type="number" min="1" max={i.stock} value={i.quantity} onChange={e => change(i.id, Number(e.target.value))}/></td><td>{dinero(i.price * i.quantity)}</td><td><button className="btn btn-outline-danger" onClick={() => remove(i.id)}>Quitar</button></td></tr>)}</tbody></table></div><h2>Total: {dinero(total)}</h2><Link className="btn btn-primary" to="/checkout">Continuar compra</Link></>}</section>; }
+export function Checkout() { const { user } = useAuth(), { items, clear, total } = useCart(); const navigate = useNavigate(); const [form, setForm] = useState({ address: user.address, regionId: user.regionId, communeId: user.communeId, delivery: 'Domicilio' }), [error, setError] = useState(''), [busy, setBusy] = useState(false); function change(e) { const { name, value } = e.target; setForm(old => ({ ...old, [name]: value, ...(name === 'regionId' ? { communeId: '' } : {}) })); } async function submit(e) { e.preventDefault(); setBusy(true); try {
+    const order = await api('/pedidos', 'POST', { ...form, regionId: Number(form.regionId), communeId: Number(form.communeId), items: items.map(i => ({ productId: i.id, quantity: i.quantity })) });
+    clear();
+    navigate('/resultado', { state: { order } });
+}
+catch (e) {
+    setError(e.message);
+}
+finally {
+    setBusy(false);
+} } return <section><h1>Confirmar pedido</h1><p>Cliente: {user.name} {user.surname} · {user.email}</p><form className="panel" onSubmit={submit}><Aviso message={error}/><Campo label="Dirección" name="address" maxLength={300} required value={form.address} onChange={change}/><Zonas form={form} onChange={change}/><label className="d-block mb-3">Entrega<select className="form-select" name="delivery" value={form.delivery} onChange={change}><option>Domicilio</option><option>Retiro en tienda</option></select></label><p>Total estimado: {dinero(total)}</p><p>Compra de demostración, sin cobro real.</p><button disabled={busy || !items.length} className="btn btn-primary">Confirmar pedido</button></form></section>; }
+export function Pedidos({ propios = false }) { const { data, error } = useDatos(propios ? '/pedidos/mios' : '/pedidos'); return <section><h2>{propios ? 'Mis pedidos' : 'Pedidos'}</h2><Aviso message={error}/>{data.map(p => <article key={p.id} className="panel mb-3"><h3 className="h5">Pedido #{p.id} · {p.customer}</h3><p>{p.address} · {p.delivery} · {dinero(p.total)}</p><ul>{p.items.map(i => <li key={i.productId}>{i.name} × {i.quantity}: {dinero(i.subtotal)}</li>)}</ul></article>)}{!data.length && <p>No hay pedidos.</p>}</section>; }
+export function Contacto() { const [form, setForm] = useState({ name: '', email: '', message: '' }), [msg, setMsg] = useState(''); async function submit(e) { e.preventDefault(); try {
+    if (form.email && !correoValido(form.email))
+        throw new Error('Correo no permitido.');
+    await api('/contacto', 'POST', { ...form, email: form.email || null });
+    setMsg('Mensaje enviado');
+    setForm({ name: '', email: '', message: '' });
+}
+catch (e) {
+    setMsg(e.message);
+} } return <section><h1>Contacto</h1><form className="panel" onSubmit={submit}><Aviso message={msg}/><Campo label="Nombre" name="name" required maxLength={100} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}/><Campo label="Correo" type="email" name="email" maxLength={100} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })}/><label className="d-block mb-3">Comentario<textarea className="form-control" required maxLength={500} value={form.message} onChange={e => setForm({ ...form, message: e.target.value })}/></label><button className="btn btn-primary">Enviar</button></form></section>; }
+export function Nosotros() { return <section><h1>Nosotros</h1><p>Level Up Gamer es una propuesta académica de tienda de videojuegos, consolas y accesorios. Nuestro objetivo es facilitar la búsqueda y compra de productos para jugadores.</p></section>; }
+const posts = [{ id: 'perifericos', title: 'Elige tus periféricos', body: 'Compara comodidad, compatibilidad y presupuesto. Revisa el tipo de conexión antes de comprar.' }, { id: 'juegos', title: 'Encuentra tu próximo juego', body: 'Revisa el género, plataforma y requisitos de cada videojuego. Consulta el catálogo antes de decidir.' }];
+export function Blog() { const { id } = useParams(); const post = posts.find(p => p.id === id); return <section><h1>Blog gamer</h1>{id ? (post ? <article><h2>{post.title}</h2><p>{post.body}</p><Link to="/blog">Volver al blog</Link></article> : <p>Artículo no encontrado</p>) : posts.map(p => <article className="panel mb-3" key={p.id}><h2 className="h4">{p.title}</h2><Link to={'/blog/' + p.id}>Leer más</Link></article>)}</section>; }
