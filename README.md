@@ -20,3 +20,9 @@ npm.cmd run dev -- --host localhost --strictPort
 El cliente compra y consulta pedidos propios. El vendedor consulta productos y pedidos. El administrador gestiona el catálogo, inventario, usuarios y mensajes. El servidor comprueba los permisos. El carrito se conserva en localStorage y la sesión usa una cookie HttpOnly.
 
 El arreglo de regiones y comunas proviene del Anexo 2 de DSY1104, Duoc UC. Se sigue el tutorial de EA3 sobre Axios. Desarrollo individual con asistencia de IA para revisión, implementación y pruebas.
+
+## Alcance de las pruebas
+
+Las pruebas de src/tests montan componentes y rutas en Chrome. Flujos.spec.jsx usa respuestas simuladas de Axios para aislar la interfaz. Las comprobaciones de integración requieren el servidor en ejecución. Para reproducirlas, crea una categoría como administrador y un producto de stock 2 con umbral 1. Compra una unidad como cliente y confirma que aparece en Gestión > Stock crítico. El vendedor puede abrir la boleta pero no editar el producto. Retira el artículo y verifica que la boleta permanezca en Mis pedidos.
+
+El video de Nosotros muestra un recorrido sin audio con datos ficticios de una ejecución de prueba. Las cuentas, precios e inventario iniciales son de demostración. La región y la comuna se validan también en el servidor.
